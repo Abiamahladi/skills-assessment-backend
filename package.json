@@ -9,7 +9,12 @@
     "test:watch": "node --test --watch",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:migrate": "knex migrate:latest",
+    "db:rollback": "knex migrate:rollback",
+    "db:status": "knex migrate:status",
+    "db:make": "knex migrate:make",
+    "db:seed": "knex seed:run"
   },
   "keywords": [],
   "author": "",
