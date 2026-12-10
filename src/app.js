@@ -6,6 +6,9 @@ const pinoHttp = require('pino-http');
 const config = require('./config/env');
 const logger = require('./config/logger');
 const apiRoutes = require('./routes');
+const apiLimiter = require('./middleware/rateLimiter');
+const notFound = require('./middleware/notFound');
+const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
@@ -28,6 +31,9 @@ app.use(cors({
   },
 }));
 
+// API rate limiting
+app.use('/api/v1', apiLimiter);
+
 // Request body parsing
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({
@@ -46,35 +52,8 @@ app.get('/', (req, res) => {
 // Versioned API routes
 app.use('/api/v1', apiRoutes);
 
-// Temporary 404 handler
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: 'Route not found',
-  });
-});
-
-// Temporary error handler
-app.use((err, req, res, next) => {
-  if (res.headersSent) {
-    return next(err);
-  }
-
-  req.log.error({ err }, 'Request failed');
-
-  const status =
-    Number.isInteger(err.status) &&
-    err.status >= 400 &&
-    err.status <= 599
-      ? err.status
-      : 500;
-
-  return res.status(status).json({
-    success: false,
-    message: status >= 500
-      ? 'Internal server error'
-      : 'Invalid request',
-  });
-});
+// Centralized error handling
+app.use(notFound);
+app.use(errorHandler);
 
 module.exports = app;
