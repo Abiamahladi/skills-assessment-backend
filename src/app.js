@@ -7,6 +7,7 @@ const config = require('./config/env');
 const logger = require('./config/logger');
 const apiRoutes = require('./routes');
 const healthRoutes = require('./routes/health');
+const docsRoutes = require('./routes/docs');
 const apiLimiter = require('./middleware/rateLimiter');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
@@ -34,6 +35,9 @@ app.use(cors({
 
 // Health and liveness endpoints
 app.use('/health', healthRoutes);
+
+// Interactive API documentation
+app.use('/api', docsRoutes);
 
 // API rate limiting
 app.use('/api/v1', apiLimiter);

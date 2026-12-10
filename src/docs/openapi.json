@@ -1,0 +1,325 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Skills Assessment Platform API",
+    "version": "1.0.0",
+    "description": "Backend API for the Skills Assessment Platform."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current API server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System",
+      "description": "General API information"
+    },
+    {
+      "name": "Health",
+      "description": "Application and dependency monitoring"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Backend information",
+        "operationId": "getBackendInfo",
+        "responses": {
+          "200": {
+            "description": "Backend is responding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                },
+                "example": {
+                  "success": true,
+                  "message": "Skills Assessment Platform Backend"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Versioned API information",
+        "operationId": "getApiInfo",
+        "responses": {
+          "200": {
+            "description": "API information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiInfo"
+                },
+                "example": {
+                  "success": true,
+                  "message": "Skills Assessment Platform API",
+                  "version": "v1"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitExceeded"
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "General application health",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Application is responding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Application liveness",
+        "operationId": "getLiveness",
+        "description": "Checks application liveness without contacting external dependencies.",
+        "responses": {
+          "200": {
+            "description": "Application process is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Dependency readiness",
+        "operationId": "getReadiness",
+        "description": "Checks PostgreSQL and ImageKit availability. Results are cached internally for 30 seconds.",
+        "responses": {
+          "200": {
+            "description": "Both dependencies are available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                },
+                "example": {
+                  "success": true,
+                  "status": "ready",
+                  "checks": {
+                    "database": {
+                      "status": "up"
+                    },
+                    "storage": {
+                      "status": "up"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "One or more dependencies are unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                },
+                "example": {
+                  "success": false,
+                  "status": "not_ready",
+                  "checks": {
+                    "database": {
+                      "status": "up"
+                    },
+                    "storage": {
+                      "status": "down"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "SuccessResponse": {
+        "type": "object",
+        "required": ["success", "message"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiInfo": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SuccessResponse"
+          },
+          {
+            "type": "object",
+            "required": ["version"],
+            "properties": {
+              "version": {
+                "type": "string",
+                "example": "v1"
+              }
+            }
+          }
+        ]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["success", "message", "code"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [false]
+          },
+          "message": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "status",
+          "service",
+          "timestamp",
+          "uptime"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["healthy"]
+          },
+          "service": {
+            "type": "string",
+            "example": "skills-assessment-backend"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uptime": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Process uptime in seconds"
+          }
+        }
+      },
+      "LivenessResponse": {
+        "type": "object",
+        "required": ["success", "status"],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "enum": [true]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["alive"]
+          }
+        }
+      },
+      "DependencyStatus": {
+        "type": "object",
+        "required": ["status"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["up", "down"]
+          }
+        }
+      },
+      "ReadinessResponse": {
+        "type": "object",
+        "required": ["success", "status", "checks"],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ready", "not_ready"]
+          },
+          "checks": {
+            "type": "object",
+            "required": ["database", "storage"],
+            "properties": {
+              "database": {
+                "$ref": "#/components/schemas/DependencyStatus"
+              },
+              "storage": {
+                "$ref": "#/components/schemas/DependencyStatus"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "RateLimitExceeded": {
+        "description": "Too many requests",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "success": false,
+              "message": "Too many requests. Please try again later.",
+              "code": "RATE_LIMIT_EXCEEDED"
+            }
+          }
+        }
+      }
+    }
+  }
+}

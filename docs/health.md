@@ -134,4 +134,3 @@ Run the complete test suite:
 - Application startup requires PostgreSQL connectivity.
 - Production monitoring configuration remains pending.
 - Production-only dependency audit remains pending.
-
