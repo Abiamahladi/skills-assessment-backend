@@ -21,14 +21,19 @@ const envSchema = Joi.object({
   DB_PASSWORD: Joi.string().min(12).required(),
   DB_SSL: Joi.boolean().default(false),
 
-  SUPABASE_URL: Joi.string().uri({ scheme: ['https'] })
+  IMAGEKIT_PUBLIC_KEY: Joi.string()
     .allow('').default(''),
 
-  SUPABASE_SERVICE_ROLE_KEY: Joi.string()
+  IMAGEKIT_PRIVATE_KEY: Joi.string()
     .allow('').default(''),
 
-  SUPABASE_STORAGE_BUCKET: Joi.string()
-    .default('submissions'),
+  IMAGEKIT_URL_ENDPOINT: Joi.string()
+    .uri({ scheme: ['https'] })
+    .allow('').default(''),
+
+  IMAGEKIT_FOLDER: Joi.string()
+    .pattern(/^\/[a-zA-Z0-9_-]+$/)
+    .default('/skills-assessment'),
 
   CORS_ORIGINS: Joi.string()
     .default('http://localhost:3000'),
@@ -55,10 +60,10 @@ if (error) {
 
 if (
   value.NODE_ENV === 'production' &&
-  (!value.SUPABASE_URL || !value.SUPABASE_SERVICE_ROLE_KEY)
+  (!value.IMAGEKIT_PRIVATE_KEY || !value.IMAGEKIT_URL_ENDPOINT)
 ) {
   throw new Error(
-    'Supabase credentials are required in production'
+    'ImageKit credentials are required in production'
   );
 }
 
@@ -76,10 +81,11 @@ module.exports = Object.freeze({
     ssl: value.DB_SSL,
   }),
 
-  storage: Object.freeze({
-    url: value.SUPABASE_URL,
-    serviceRoleKey: value.SUPABASE_SERVICE_ROLE_KEY,
-    bucket: value.SUPABASE_STORAGE_BUCKET,
+  imagekit: Object.freeze({
+    publicKey: value.IMAGEKIT_PUBLIC_KEY,
+    privateKey: value.IMAGEKIT_PRIVATE_KEY,
+    urlEndpoint: value.IMAGEKIT_URL_ENDPOINT,
+    folder: value.IMAGEKIT_FOLDER,
   }),
 
   cors: Object.freeze({

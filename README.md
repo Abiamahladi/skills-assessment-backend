@@ -10,7 +10,7 @@ reports and verification.
 - Express.js
 - PostgreSQL
 - Knex.js
-- Supabase Storage
+- ImageKit Private File Storage
 - Swagger/OpenAPI
 
 ## Development Workflow
