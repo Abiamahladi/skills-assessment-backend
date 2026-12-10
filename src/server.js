@@ -12,7 +12,11 @@ async function start() {
 
     logger.info('PostgreSQL connection established');
 
-    server = app.listen(config.port, () => {
+    if (shuttingDown) return;
+
+    server = app.listen(config.port);
+
+    server.once('listening', () => {
       logger.info({
         port: config.port,
         environment: config.nodeEnv,
