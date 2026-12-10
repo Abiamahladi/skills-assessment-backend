@@ -6,6 +6,7 @@ const pinoHttp = require('pino-http');
 const config = require('./config/env');
 const logger = require('./config/logger');
 const apiRoutes = require('./routes');
+const healthRoutes = require('./routes/health');
 const apiLimiter = require('./middleware/rateLimiter');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
@@ -30,6 +31,9 @@ app.use(cors({
     return callback(null, false);
   },
 }));
+
+// Health and liveness endpoints
+app.use('/health', healthRoutes);
 
 // API rate limiting
 app.use('/api/v1', apiLimiter);
