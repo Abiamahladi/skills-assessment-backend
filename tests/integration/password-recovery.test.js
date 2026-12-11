@@ -171,7 +171,20 @@ test(
       emailService.sendVerificationCode = originalVerification;
 
       try {
-        await db('users').where({ email }).del();
+        await db.transaction(async (trx) => {
+          const users = await trx('users').where({ email }).select('id');
+
+          const ids = users.map((user) => user.id);
+
+          if (ids.length > 0) {
+            await trx('sessions').whereIn('user_id', ids).del();
+
+            await trx('users').whereIn('id', ids).update({
+              is_active: false,
+              updated_at: trx.fn.now(),
+            });
+          }
+        });
       } finally {
         await db.destroy();
       }

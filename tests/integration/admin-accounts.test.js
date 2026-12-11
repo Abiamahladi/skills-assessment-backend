@@ -162,7 +162,21 @@ test(
 
       console.log('PASS: Unknown account returns HTTP 404');
     } finally {
-      await db('users').whereIn('email', emails).del();
+      await db.transaction(async (trx) => {
+        const users = await trx('users').whereIn('email', emails).select('id');
+
+        const ids = users.map((user) => user.id);
+
+        if (ids.length > 0) {
+          await trx('sessions').whereIn('user_id', ids).del();
+
+          await trx('users').whereIn('id', ids).update({
+            is_active: false,
+            updated_at: trx.fn.now(),
+          });
+        }
+      });
+
       await db.destroy();
     }
   }

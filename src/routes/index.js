@@ -2,6 +2,10 @@ const express = require('express');
 
 const router = express.Router();
 
+const auditMiddleware = require('../middleware/auditMiddleware');
+
+router.use(auditMiddleware);
+
 router.get('/', (req, res) => {
   res.status(200).json({
     success: true,
@@ -36,5 +40,8 @@ router.use(
   '/verification',
   require('../modules/verification/verification.routes')
 );
+
+router.use('/audit', require('../modules/audit/audit.routes'));
+router.use('/metrics', require('../modules/metrics/metrics.routes'));
 
 module.exports = router;
