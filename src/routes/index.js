@@ -19,4 +19,11 @@ router.use(
   require('../modules/submissions/submissions.routes')
 );
 
+router.use(
+  '/assignments',
+  require('../modules/assignments/assignments.routes')
+);
+
+router.use('/results', require('../modules/scoring/results.routes'));
+
 module.exports = router;
