@@ -104,7 +104,59 @@ async function updateDraft(candidateId, submissionId, data) {
   });
 }
 
+async function listAdminQueue(filters) {
+  const query = db('submissions as s')
+    .join('users as u', 's.candidate_id', 'u.id')
+    .join('task_versions as v', 's.task_version_id', 'v.id')
+    .leftJoin('assignments as p', function () {
+      this.on('p.submission_id', '=', 's.id').andOnVal(
+        'p.review_type',
+        '=',
+        'primary'
+      );
+    })
+    .leftJoin('assignments as r', function () {
+      this.on('r.submission_id', '=', 's.id').andOnVal(
+        'r.review_type',
+        '=',
+        'secondary'
+      );
+    })
+    .where('s.status', 'submitted');
+
+  if (filters.task_version_id) {
+    query.where('s.task_version_id', filters.task_version_id);
+  }
+
+  if (filters.assignment_status === 'unassigned') {
+    query.whereNull('p.id');
+  } else if (filters.assignment_status) {
+    query.where('p.status', filters.assignment_status);
+  }
+
+  return query
+    .select(
+      's.id',
+      's.candidate_id',
+      'u.full_name as candidate_name',
+      's.task_version_id',
+      'v.title as task_title',
+      'v.version_number as task_version_number',
+      's.status',
+      's.submitted_at',
+      'p.id as primary_assignment_id',
+      'p.status as primary_assignment_status',
+      'r.id as secondary_assignment_id',
+      'r.status as secondary_assignment_status'
+    )
+    .orderBy('s.submitted_at', 'desc')
+    .orderBy('s.id', 'asc')
+    .limit(filters.limit)
+    .offset(filters.offset);
+}
+
 module.exports = {
+  listAdminQueue,
   createSubmission,
   listSubmissions,
   findSubmission,

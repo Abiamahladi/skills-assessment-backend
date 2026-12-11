@@ -19,7 +19,20 @@ const listSubmissionsSchema = Joi.object({
   offset: Joi.number().integer().min(0).max(10000).default(0),
 });
 
+const adminQueueSchema = Joi.object({
+  task_version_id: Joi.string().guid({ version: 'uuidv4' }),
+  assignment_status: Joi.string().valid(
+    'unassigned',
+    'assigned',
+    'in_progress',
+    'completed'
+  ),
+  limit: Joi.number().integer().min(1).max(100).default(20),
+  offset: Joi.number().integer().min(0).max(10000).default(0),
+});
+
 module.exports = {
+  adminQueueSchema,
   createSubmissionSchema,
   updateSubmissionSchema,
   submissionIdSchema,

@@ -51,7 +51,17 @@ async function updateDraft(req, res) {
   });
 }
 
+async function listAdminQueue(req, res) {
+  const submissions = await service.listAdminQueue(req.validated.query);
+
+  return successResponse(res, {
+    message: 'Administrative submission queue retrieved',
+    data: submissions,
+  });
+}
+
 module.exports = {
+  listAdminQueue,
   createSubmission,
   listSubmissions,
   getSubmission,

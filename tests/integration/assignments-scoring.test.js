@@ -120,6 +120,30 @@ test(
 
       const submission = submissionResponse.body.data;
 
+      const queuePath = '/api/v1/submissions/queue';
+
+      const queue = (filters = {}) =>
+        request(app)
+          .get(queuePath)
+          .set('Authorization', auth('admin'))
+          .query({ task_version_id: version.id, ...filters });
+
+      await request(app).get(queuePath).expect(401);
+
+      for (const role of ['candidate', 'primary']) {
+        await request(app)
+          .get(queuePath)
+          .set('Authorization', auth(role))
+          .expect(403);
+      }
+
+      const draftQueue = await queue().expect(200);
+      assert.equal(draftQueue.body.data.length, 0);
+
+      await queue({ limit: 101 }).expect(400);
+
+      console.log('PASS: Queue authorization and draft exclusion');
+
       const assignmentData = {
         submission_id: submission.id,
         assessor_id: users.primary.id,
@@ -138,6 +162,23 @@ test(
         .expect(200);
 
       console.log('PASS: Draft submissions cannot be assigned');
+
+      const pendingQueue = await queue({
+        assignment_status: 'unassigned',
+      }).expect(200);
+
+      assert.equal(pendingQueue.body.data.length, 1);
+      assert.equal(pendingQueue.body.data[0].id, submission.id);
+      assert.equal(pendingQueue.body.data[0].primary_assignment_id, null);
+
+      const nextPage = await queue({
+        limit: 1,
+        offset: 1,
+      }).expect(200);
+
+      assert.equal(nextPage.body.data.length, 0);
+
+      console.log('PASS: Submitted queue filtering and pagination');
 
       await request(app).get(api).expect(401);
 
@@ -199,6 +240,28 @@ test(
         .expect(201);
 
       const secondary = secondaryResponse.body.data;
+
+      const assignedQueue = await queue({
+        assignment_status: 'assigned',
+      }).expect(200);
+
+      assert.equal(assignedQueue.body.data.length, 1);
+      assert.equal(
+        assignedQueue.body.data[0].primary_assignment_id,
+        primary.id
+      );
+      assert.equal(
+        assignedQueue.body.data[0].secondary_assignment_id,
+        secondary.id
+      );
+
+      const unassignedQueue = await queue({
+        assignment_status: 'unassigned',
+      }).expect(200);
+
+      assert.equal(unassignedQueue.body.data.length, 0);
+
+      console.log('PASS: Queue reflects primary and secondary assignments');
 
       console.log('PASS: Assignment permissions and duplicate protection');
       console.log('PASS: Independent assessors enforced');

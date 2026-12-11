@@ -7,12 +7,21 @@ const schemas = require('./submissions.validation');
 
 const router = express.Router();
 
-router.use(authenticate, authorize('candidate'));
+router.use(authenticate);
 
 router.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
+
+router.get(
+  '/queue',
+  authorize('admin'),
+  validate(schemas.adminQueueSchema, 'query'),
+  controller.listAdminQueue
+);
+
+router.use(authorize('candidate'));
 
 router.post(
   '/',

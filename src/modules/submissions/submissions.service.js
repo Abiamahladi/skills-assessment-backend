@@ -59,7 +59,12 @@ async function updateDraft(candidateId, submissionId, data) {
   return result.submission;
 }
 
+async function listAdminQueue(filters) {
+  return repository.listAdminQueue(filters);
+}
+
 module.exports = {
+  listAdminQueue,
   createSubmission,
   listSubmissions,
   getSubmission,
