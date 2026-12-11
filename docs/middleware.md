@@ -8,21 +8,21 @@ error handling, security and API responses.
 
 ## Components
 
-| Component | Location |
-|---|---|
-| AppError | src/utils/AppError.js |
-| API responses | src/utils/apiResponse.js |
-| Error handler | src/middleware/errorHandler.js |
-| Not-found handler | src/middleware/notFound.js |
-| Validation | src/middleware/validate.js |
-| Rate limiter | src/middleware/rateLimiter.js |
+| Component         | Location                       |
+| ----------------- | ------------------------------ |
+| AppError          | src/utils/AppError.js          |
+| API responses     | src/utils/apiResponse.js       |
+| Error handler     | src/middleware/errorHandler.js |
+| Not-found handler | src/middleware/notFound.js     |
+| Validation        | src/middleware/validate.js     |
+| Rate limiter      | src/middleware/rateLimiter.js  |
 
 ## Standard success response
 
 {
-  "success": true,
-  "message": "Success",
-  "data": {}
+"success": true,
+"message": "Success",
+"data": {}
 }
 
 Use successResponse() for new application endpoints.
@@ -33,9 +33,9 @@ the meta property.
 ## Standard error response
 
 {
-  "success": false,
-  "message": "Validation failed",
-  "code": "VALIDATION_ERROR"
+"success": false,
+"message": "Validation failed",
+"code": "VALIDATION_ERROR"
 }
 
 Optional structured details can be included.
@@ -47,9 +47,9 @@ Use AppError for expected application errors.
 Example:
 
 throw new AppError(
-  'Resource not found',
-  404,
-  'RESOURCE_NOT_FOUND'
+'Resource not found',
+404,
+'RESOURCE_NOT_FOUND'
 );
 
 Never include credentials or sensitive internal

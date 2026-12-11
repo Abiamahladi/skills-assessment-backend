@@ -22,16 +22,18 @@ test('Readiness dependency deadlines', async (t) => {
   let resolveStorage;
 
   t.mock.method(db, 'raw', () => ({
-    timeout: () => new Promise((resolve) => {
-      resolveDatabase = resolve;
-    }),
+    timeout: () =>
+      new Promise((resolve) => {
+        resolveDatabase = resolve;
+      }),
   }));
 
   t.mock.method(storage, 'getStorageClient', () => ({
     assets: {
-      list: () => new Promise((resolve) => {
-        resolveStorage = resolve;
-      }),
+      list: () =>
+        new Promise((resolve) => {
+          resolveStorage = resolve;
+        }),
     },
   }));
 

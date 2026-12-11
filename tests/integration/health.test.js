@@ -21,18 +21,13 @@ test('Health endpoint returns HTTP 200', async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.success, true);
   assert.equal(res.body.status, 'healthy');
-  assert.equal(
-    res.body.service,
-    'skills-assessment-backend'
-  );
+  assert.equal(res.body.service, 'skills-assessment-backend');
 });
 
 test('Health endpoint returns valid timestamp', async () => {
   const res = await request(app).get('/health');
 
-  assert.ok(
-    Number.isFinite(Date.parse(res.body.timestamp))
-  );
+  assert.ok(Number.isFinite(Date.parse(res.body.timestamp)));
 });
 
 test('Health endpoint returns valid uptime', async () => {
@@ -56,10 +51,7 @@ test('Health responses cannot be cached', async () => {
   for (const path of ['/health', '/health/live']) {
     const res = await request(app).get(path);
 
-    assert.equal(
-      res.headers['cache-control'],
-      'no-store'
-    );
+    assert.equal(res.headers['cache-control'], 'no-store');
   }
 });
 

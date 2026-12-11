@@ -7,9 +7,9 @@ and Swagger UI for interactive API documentation.
 
 ## Documentation Endpoints
 
-| Endpoint | Purpose |
-|----------|---------|
-| /api/docs/ | Interactive Swagger UI |
+| Endpoint       | Purpose                    |
+| -------------- | -------------------------- |
+| /api/docs/     | Interactive Swagger UI     |
 | /api/docs.json | OpenAPI JSON specification |
 
 ## Local Access

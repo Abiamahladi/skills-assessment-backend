@@ -21,28 +21,24 @@ const envSchema = Joi.object({
   DB_PASSWORD: Joi.string().min(12).required(),
   DB_SSL: Joi.boolean().default(false),
 
-  IMAGEKIT_PUBLIC_KEY: Joi.string()
-    .allow('').default(''),
+  IMAGEKIT_PUBLIC_KEY: Joi.string().allow('').default(''),
 
-  IMAGEKIT_PRIVATE_KEY: Joi.string()
-    .allow('').default(''),
+  IMAGEKIT_PRIVATE_KEY: Joi.string().allow('').default(''),
 
   IMAGEKIT_URL_ENDPOINT: Joi.string()
     .uri({ scheme: ['https'] })
-    .allow('').default(''),
+    .allow('')
+    .default(''),
 
   IMAGEKIT_FOLDER: Joi.string()
     .pattern(/^\/[a-zA-Z0-9_-]+$/)
     .default('/skills-assessment'),
 
-  CORS_ORIGINS: Joi.string()
-    .default('http://localhost:3000'),
+  CORS_ORIGINS: Joi.string().default('http://localhost:3000'),
 
-  RATE_LIMIT_WINDOW_MS: Joi.number()
-    .integer().positive().default(900000),
+  RATE_LIMIT_WINDOW_MS: Joi.number().integer().positive().default(900000),
 
-  RATE_LIMIT_MAX: Joi.number()
-    .integer().positive().default(100),
+  RATE_LIMIT_MAX: Joi.number().integer().positive().default(100),
 }).unknown(true);
 
 const { value, error } = envSchema.validate(process.env, {
@@ -51,9 +47,7 @@ const { value, error } = envSchema.validate(process.env, {
 });
 
 if (error) {
-  const messages = error.details
-    .map((detail) => detail.message)
-    .join('; ');
+  const messages = error.details.map((detail) => detail.message).join('; ');
 
   throw new Error(`Environment validation failed: ${messages}`);
 }
@@ -62,9 +56,7 @@ if (
   value.NODE_ENV === 'production' &&
   (!value.IMAGEKIT_PRIVATE_KEY || !value.IMAGEKIT_URL_ENDPOINT)
 ) {
-  throw new Error(
-    'ImageKit credentials are required in production'
-  );
+  throw new Error('ImageKit credentials are required in production');
 }
 
 module.exports = Object.freeze({

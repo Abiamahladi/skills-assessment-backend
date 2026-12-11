@@ -34,8 +34,7 @@ test('Application middleware integration', async (t) => {
   });
 
   await t.test('Unknown route returns HTTP 404', async () => {
-    const res = await request(app)
-      .get('/api/v1/nonexistent');
+    const res = await request(app).get('/api/v1/nonexistent');
 
     assert.equal(res.status, 404);
     assert.equal(res.body.code, 'ROUTE_NOT_FOUND');

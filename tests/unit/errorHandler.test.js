@@ -18,37 +18,26 @@ const notFound = require('../../src/middleware/notFound');
 
 const app = express();
 
-app.get('/operational-error', (req, res) => {
-  throw new AppError(
-    'Resource not found',
-    404,
-    'RESOURCE_NOT_FOUND'
-  );
+app.get('/operational-error', (_req, _res) => {
+  throw new AppError('Resource not found', 404, 'RESOURCE_NOT_FOUND');
 });
 
-app.get('/validation-error', (req, res) => {
-  throw new AppError(
-    'Validation failed',
-    400,
-    'VALIDATION_ERROR',
-    [{ field: 'email' }]
-  );
+app.get('/validation-error', (_req, _res) => {
+  throw new AppError('Validation failed', 400, 'VALIDATION_ERROR', [
+    { field: 'email' },
+  ]);
 });
 
-app.get('/unexpected-error', (req, res) => {
+app.get('/unexpected-error', (_req, _res) => {
   throw new Error('Sensitive database information');
 });
 
-app.get('/async-error', async (req, res) => {
+app.get('/async-error', async (_req, _res) => {
   throw new Error('Sensitive asynchronous error');
 });
 
-app.get('/internal-app-error', (req, res) => {
-  throw new AppError(
-    'Sensitive internal information',
-    500,
-    'DATABASE_FAILURE'
-  );
+app.get('/internal-app-error', (_req, _res) => {
+  throw new AppError('Sensitive internal information', 500, 'DATABASE_FAILURE');
 });
 
 app.use(notFound);
@@ -113,14 +102,9 @@ test('Error handler delegates when headers are already sent', () => {
   const error = new Error('Response already started');
   let forwardedError;
 
-  errorHandler(
-    error,
-    {},
-    { headersSent: true },
-    (err) => {
-      forwardedError = err;
-    }
-  );
+  errorHandler(error, {}, { headersSent: true }, (err) => {
+    forwardedError = err;
+  });
 
   assert.equal(forwardedError, error);
 });

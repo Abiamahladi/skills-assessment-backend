@@ -18,12 +18,14 @@ function validate(schema, source = 'body') {
         message: detail.message,
       }));
 
-      return next(new AppError(
-        'Request validation failed',
-        400,
-        'VALIDATION_ERROR',
-        details
-      ));
+      return next(
+        new AppError(
+          'Request validation failed',
+          400,
+          'VALIDATION_ERROR',
+          details
+        )
+      );
     }
 
     req.validated = {

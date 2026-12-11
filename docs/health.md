@@ -8,11 +8,11 @@ deployment verification and application diagnostics.
 
 ## Endpoints
 
-| Method | Endpoint | Purpose |
-|--------|----------|---------|
-| GET | /health | General application health |
-| GET | /health/live | Application liveness |
-| GET | /health/ready | Dependency readiness |
+| Method | Endpoint      | Purpose                    |
+| ------ | ------------- | -------------------------- |
+| GET    | /health       | General application health |
+| GET    | /health/live  | Application liveness       |
+| GET    | /health/ready | Dependency readiness       |
 
 All health endpoints are public and excluded from the
 versioned API rate limiter.
@@ -48,16 +48,16 @@ Returns HTTP 200 when both dependencies are available.
 Example:
 
 {
-  "success": true,
-  "status": "ready",
-  "checks": {
-    "database": {
-      "status": "up"
-    },
-    "storage": {
-      "status": "up"
-    }
-  }
+"success": true,
+"status": "ready",
+"checks": {
+"database": {
+"status": "up"
+},
+"storage": {
+"status": "up"
+}
+}
 }
 
 Returns HTTP 503 when either dependency is unavailable.

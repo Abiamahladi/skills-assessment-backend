@@ -223,13 +223,7 @@
       },
       "HealthResponse": {
         "type": "object",
-        "required": [
-          "success",
-          "status",
-          "service",
-          "timestamp",
-          "uptime"
-        ],
+        "required": ["success", "status", "service", "timestamp", "uptime"],
         "properties": {
           "success": {
             "type": "boolean",

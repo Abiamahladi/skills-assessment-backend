@@ -1,17 +1,9 @@
 const config = require('../config/env');
 const { getStorageClient } = require('../config/storage');
 
-const allowedFolders = new Set([
-  'submissions',
-  'reports',
-  'attachments',
-]);
+const allowedFolders = new Set(['submissions', 'reports', 'attachments']);
 
-async function uploadPrivateFile({
-  file,
-  fileName,
-  folder = 'submissions',
-}) {
+async function uploadPrivateFile({ file, fileName, folder = 'submissions' }) {
   if (!file || typeof fileName !== 'string' || !fileName.trim()) {
     throw new TypeError('File and fileName are required');
   }
@@ -51,16 +43,12 @@ function generateSignedUrl(filePath, expiresIn = 300) {
     typeof filePath !== 'string' ||
     !filePath.startsWith(`${config.imagekit.folder}/`) ||
     /[?#%\\]/.test(filePath) ||
-    filePath.split('/').some(part => part === '..' || part === '.')
+    filePath.split('/').some((part) => part === '..' || part === '.')
   ) {
     throw new TypeError('Invalid storage file path');
   }
 
-  if (
-    !Number.isInteger(expiresIn) ||
-    expiresIn < 1 ||
-    expiresIn > 300
-  ) {
+  if (!Number.isInteger(expiresIn) || expiresIn < 1 || expiresIn > 300) {
     throw new TypeError('URL expiration must be 1 to 300 seconds');
   }
 

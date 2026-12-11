@@ -11,9 +11,7 @@ module.exports = {
     user: config.database.user,
     password: config.database.password,
 
-    ssl: config.database.ssl
-      ? { rejectUnauthorized: true }
-      : false,
+    ssl: config.database.ssl ? { rejectUnauthorized: true } : false,
   },
 
   pool: {

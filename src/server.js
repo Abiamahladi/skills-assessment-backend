@@ -17,10 +17,13 @@ async function start() {
     server = app.listen(config.port);
 
     server.once('listening', () => {
-      logger.info({
-        port: config.port,
-        environment: config.nodeEnv,
-      }, 'Skills Assessment API started');
+      logger.info(
+        {
+          port: config.port,
+          environment: config.nodeEnv,
+        },
+        'Skills Assessment API started'
+      );
     });
 
     server.on('error', (err) => {

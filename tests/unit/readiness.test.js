@@ -36,9 +36,7 @@ test('Readiness caching and concurrent request protection', async (t) => {
     },
   }));
 
-  const {
-    getReadiness,
-  } = require('../../src/services/readiness.service');
+  const { getReadiness } = require('../../src/services/readiness.service');
 
   await t.test('Concurrent requests share dependency checks', async () => {
     const results = await Promise.all(

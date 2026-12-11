@@ -44,15 +44,11 @@ test('OpenAPI specification documents required endpoints', () => {
 });
 
 test('OpenAPI documents readiness failure', () => {
-  assert.ok(
-    openapi.paths['/health/ready'].get.responses['503']
-  );
+  assert.ok(openapi.paths['/health/ready'].get.responses['503']);
 });
 
 test('OpenAPI documents API rate limiting', () => {
-  assert.ok(
-    openapi.paths['/api/v1'].get.responses['429']
-  );
+  assert.ok(openapi.paths['/api/v1'].get.responses['429']);
 });
 
 test('Swagger UI is accessible', async () => {
@@ -72,16 +68,14 @@ test('Swagger static assets are accessible', async () => {
   ];
 
   for (const asset of assets) {
-    const res = await request(app)
-      .get(`/api/docs/${asset}`);
+    const res = await request(app).get(`/api/docs/${asset}`);
 
     assert.equal(res.status, 200, asset);
   }
 });
 
 test('Swagger initialization references local specification', async () => {
-  const res = await request(app)
-    .get('/api/docs/swagger-ui-init.js');
+  const res = await request(app).get('/api/docs/swagger-ui-init.js');
 
   assert.equal(res.status, 200);
   assert.match(res.text, /\/api\/docs\.json/);
@@ -92,14 +86,8 @@ test('Swagger retains security headers', async () => {
 
   assert.equal(res.status, 200);
   assert.ok(res.headers['content-security-policy']);
-  assert.match(
-    res.headers['content-security-policy'],
-    /script-src 'self'/
-  );
-  assert.equal(
-    res.headers['x-content-type-options'],
-    'nosniff'
-  );
+  assert.match(res.headers['content-security-policy'], /script-src 'self'/);
+  assert.equal(res.headers['x-content-type-options'], 'nosniff');
   assert.equal(res.headers['x-powered-by'], undefined);
 });
 

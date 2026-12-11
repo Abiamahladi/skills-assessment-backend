@@ -35,7 +35,7 @@ app.get('/users/:id', validate(paramsSchema, 'params'), (req, res) => {
   res.json(req.validated.params);
 });
 
-app.use((err, req, res, next) => {
+app.use((err, req, res, _next) => {
   res.status(err.statusCode || 500).json({
     success: false,
     code: err.code,
@@ -44,46 +44,38 @@ app.use((err, req, res, next) => {
 });
 
 test('Valid request body is accepted', async () => {
-  const res = await request(app)
-    .post('/users')
-    .send({
-      name: 'Test User',
-      email: 'test@example.com',
-    });
+  const res = await request(app).post('/users').send({
+    name: 'Test User',
+    email: 'test@example.com',
+  });
 
   assert.equal(res.status, 200);
   assert.equal(res.body.name, 'Test User');
 });
 
 test('Invalid email is rejected', async () => {
-  const res = await request(app)
-    .post('/users')
-    .send({
-      name: 'Test User',
-      email: 'invalid-email',
-    });
+  const res = await request(app).post('/users').send({
+    name: 'Test User',
+    email: 'invalid-email',
+  });
 
   assert.equal(res.status, 400);
   assert.equal(res.body.code, 'VALIDATION_ERROR');
 });
 
 test('Missing required fields are reported', async () => {
-  const res = await request(app)
-    .post('/users')
-    .send({});
+  const res = await request(app).post('/users').send({});
 
   assert.equal(res.status, 400);
   assert.equal(res.body.details.length, 2);
 });
 
 test('Unexpected fields are rejected', async () => {
-  const res = await request(app)
-    .post('/users')
-    .send({
-      name: 'Test User',
-      email: 'test@example.com',
-      role: 'admin',
-    });
+  const res = await request(app).post('/users').send({
+    name: 'Test User',
+    email: 'test@example.com',
+    role: 'admin',
+  });
 
   assert.equal(res.status, 400);
   assert.equal(res.body.code, 'VALIDATION_ERROR');
@@ -118,8 +110,5 @@ test('Invalid route parameters are rejected', async () => {
 });
 
 test('Invalid validation source is rejected', () => {
-  assert.throws(
-    () => validate(bodySchema, 'invalid'),
-    TypeError
-  );
+  assert.throws(() => validate(bodySchema, 'invalid'), TypeError);
 });

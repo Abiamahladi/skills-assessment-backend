@@ -1,7 +1,5 @@
 const express = require('express');
-const {
-  getReadiness,
-} = require('../services/readiness.service');
+const { getReadiness } = require('../services/readiness.service');
 
 const router = express.Router();
 
@@ -31,9 +29,7 @@ router.get('/ready', async (req, res) => {
 
   const result = await getReadiness();
 
-  return res
-    .status(result.success ? 200 : 503)
-    .json(result);
+  return res.status(result.success ? 200 : 503).json(result);
 });
 
 module.exports = router;

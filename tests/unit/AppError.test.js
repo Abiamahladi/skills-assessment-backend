@@ -37,10 +37,7 @@ test('AppError provides default properties', () => {
 
 test('AppError rejects invalid HTTP status codes', () => {
   for (const status of [200, 399, 600, 404.5, '404']) {
-    assert.throws(
-      () => new AppError('Invalid status', status),
-      TypeError
-    );
+    assert.throws(() => new AppError('Invalid status', status), TypeError);
   }
 });
 

@@ -34,11 +34,14 @@ function errorHandler(err, req, res, next) {
     });
   }
 
-  log.error({
-    errorName: err.name,
-    errorCode: err.code,
-    requestId: req.id,
-  }, 'Request failed');
+  log.error(
+    {
+      errorName: err.name,
+      errorCode: err.code,
+      requestId: req.id,
+    },
+    'Request failed'
+  );
 
   return errorResponse(res, {
     statusCode: 500,

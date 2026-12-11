@@ -68,9 +68,7 @@ async function getReadiness() {
       checkStorage(),
     ]);
 
-    const ready =
-      database.status === 'up' &&
-      storage.status === 'up';
+    const ready = database.status === 'up' && storage.status === 'up';
 
     cachedResult = {
       success: ready,
