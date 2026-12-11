@@ -12,4 +12,6 @@ router.get('/', (req, res) => {
 
 router.use('/accounts', require('../modules/accounts/accounts.routes'));
 
+router.use('/tasks', require('../modules/tasks/tasks.routes'));
+
 module.exports = router;
