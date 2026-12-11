@@ -10,4 +10,6 @@ router.get('/', (req, res) => {
   });
 });
 
+router.use('/accounts', require('../modules/accounts/accounts.routes'));
+
 module.exports = router;
