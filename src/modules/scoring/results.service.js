@@ -136,6 +136,7 @@ async function moderate(adminId, submissionId, data) {
 }
 
 module.exports = {
+  calculateResult,
   getResult,
   moderate,
 };

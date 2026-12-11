@@ -26,4 +26,6 @@ router.use(
 
 router.use('/results', require('../modules/scoring/results.routes'));
 
+router.use('/reports', require('../modules/reports/reports.routes'));
+
 module.exports = router;
