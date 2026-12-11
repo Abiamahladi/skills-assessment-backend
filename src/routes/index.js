@@ -14,4 +14,9 @@ router.use('/accounts', require('../modules/accounts/accounts.routes'));
 
 router.use('/tasks', require('../modules/tasks/tasks.routes'));
 
+router.use(
+  '/submissions',
+  require('../modules/submissions/submissions.routes')
+);
+
 module.exports = router;
