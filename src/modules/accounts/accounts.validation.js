@@ -21,4 +21,47 @@ const loginSchema = Joi.object({
   password: Joi.string().max(72).required(),
 }).required();
 
-module.exports = { registerSchema, loginSchema };
+const verifyEmailSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(254).required(),
+  code: Joi.string()
+    .pattern(/^\d{6}$/)
+    .required(),
+}).required();
+
+const resendOtpSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(254).required(),
+}).required();
+
+const forgotPasswordSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(254).required(),
+}).required();
+
+const resetPasswordSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(254).required(),
+  code: Joi.string()
+    .pattern(/^\d{6}$/)
+    .required(),
+  new_password: password.required(),
+}).required();
+
+const changePasswordSchema = Joi.object({
+  current_password: Joi.string().max(72).required(),
+  new_password: password.invalid(Joi.ref('current_password')).required(),
+}).required();
+
+const refreshTokenSchema = Joi.object({
+  refresh_token: Joi.string()
+    .pattern(/^[A-Za-z0-9_-]{64}$/)
+    .required(),
+}).required();
+
+module.exports = {
+  refreshTokenSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  changePasswordSchema,
+  registerSchema,
+  loginSchema,
+  verifyEmailSchema,
+  resendOtpSchema,
+};

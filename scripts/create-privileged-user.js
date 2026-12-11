@@ -3,6 +3,8 @@ const Joi = require('joi');
 const db = require('../src/config/database');
 const repository = require('../src/modules/accounts/accounts.repository');
 
+const verification = require('../src/modules/accounts/verification.service');
+
 const schema = Joi.object({
   full_name: Joi.string().trim().min(2).max(150).required(),
   email: Joi.string().trim().lowercase().email().max(254).required(),
@@ -28,13 +30,33 @@ async function main() {
 
   const passwordHash = await bcrypt.hash(value.password, 12);
 
-  const user = await repository.createUser({
-    full_name: value.full_name,
-    email: value.email,
-    password_hash: passwordHash,
-    role: value.role,
-    is_active: true,
+  const result = await db.transaction(async (trx) => {
+    const user = await repository.createUser(
+      {
+        full_name: value.full_name,
+        email: value.email,
+        password_hash: passwordHash,
+        role: value.role,
+        is_active: true,
+      },
+      trx
+    );
+
+    const code = await verification.issueCode(trx, user);
+
+    return { user, code };
   });
+
+  const user = result.user;
+
+  const emailSent = await verification.deliverCode(user.email, result.code);
+
+  console.log('Email verification required.');
+  console.log('Verification email sent:', emailSent);
+
+  if (!emailSent) {
+    console.log('Use the resend OTP endpoint after 60 seconds.');
+  }
 
   console.log('Privileged account created successfully.');
   console.log({

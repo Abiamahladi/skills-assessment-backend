@@ -1,99 +1,112 @@
-# Module 1 - Accounts and Access Control
+# Module 1 — Accounts and Access Control
 
-## Implemented functionality
+## Implementation status
 
-- PostgreSQL user schema with UUID identifiers.
-- Candidate registration.
-- Secure password hashing using bcrypt with 12 rounds.
-- JWT authentication using HS256.
-- Access tokens valid for 15 minutes.
-- Role-based authorization middleware.
-- Administrator and assessor CLI provisioning.
-- Account deactivation enforcement.
-- Authentication rate limiting.
-- Swagger/OpenAPI documentation.
-- Automated and PostgreSQL integration tests.
+Core implementation completed and locally tested.
+Production release and pull request approval remain pending.
+
+## Features
+
+- Candidate registration and bcrypt password hashing.
+- Administrator and assessor provisioning through a restricted CLI.
+- Email verification using six-digit OTP codes.
+- OTP expiration, resend cooldown and attempt limits.
+- Password recovery and authenticated password changes.
+- JWT authentication and role-based access control.
+- Access tokens and rotating refresh tokens.
+- Hashed refresh token storage and replay detection.
+- Single-device and all-device logout.
+- Account suspension and reactivation.
+- Administrator-only account listing and filtering.
 
 ## API endpoints
 
-| Method | Endpoint                  | Access        |
-| ------ | ------------------------- | ------------- |
-| POST   | /api/v1/accounts/register | Public        |
-| POST   | /api/v1/accounts/login    | Public        |
-| GET    | /api/v1/accounts/profile  | Authenticated |
+All endpoints use the prefix /api/v1/accounts.
 
-## Roles
+| Method | Endpoint          | Access        |
+| ------ | ----------------- | ------------- |
+| POST   | /register         | Public        |
+| POST   | /verify-email     | Public        |
+| POST   | /resend-otp       | Public        |
+| POST   | /login            | Public        |
+| POST   | /forgot-password  | Public        |
+| POST   | /reset-password   | Public        |
+| POST   | /refresh          | Refresh token |
+| GET    | /profile          | Authenticated |
+| POST   | /change-password  | Authenticated |
+| POST   | /logout           | Authenticated |
+| POST   | /logout-all       | Authenticated |
+| GET    | /users            | Administrator |
+| GET    | /users/:id        | Administrator |
+| PATCH  | /users/:id/status | Administrator |
 
-- candidate
-- assessor
-- admin
+## Database tables
 
-Public registration creates candidate accounts only.
+- users
+- email_verifications
+- password_resets
+- sessions
+- refresh_token_history
 
-## Local development
+## Security configuration
 
-The isolated Module 1 database is skills_assessment_accounts.
-
-Apply migrations:
-
-    DB_NAME=skills_assessment_accounts npm run db:migrate
-
-Start the API:
-
-    DB_NAME=skills_assessment_accounts npm run dev
-
-Run tests:
-
-    npm test
-    npm run test:db
-
-## Environment variables
-
-JWT_SECRET must contain at least 64 characters.
-JWT_EXPIRES_IN defaults to 15m.
-
-Never commit actual credentials or JWT secrets.
+- bcrypt cost: 12.
+- Default access token lifetime: 15 minutes.
+- Fixed refresh session lifetime: 7 days.
+- OTP lifetime: 10 minutes.
+- OTP resend cooldown: 60 seconds.
+- Maximum OTP attempts: 5 per issued code.
+- Password changes invalidate previous sessions.
+- Refresh token replay revokes the affected session.
+- Administrators cannot suspend administrator accounts.
 
 ## Integration contract
 
-Protected routes must use authenticate middleware.
-
-Role-restricted routes must additionally use authorize middleware.
-
-The authenticated user is available through req.user.
+Other modules should use authenticate and authorize middleware.
+Authenticated user information is available through req.user.
 User identifiers are PostgreSQL UUIDs.
 
-Authorization checks use the current database role and account status.
+Frontend clients must serialize refresh requests.
+Refresh tokens must not be written to application logs.
+Production browser token storage must be agreed before deployment.
 
-## Privileged provisioning
+## Local verification
 
-The account:create command requires trusted operator access.
+Use the isolated accounts database:
 
-Required environment variables:
+    DB_NAME=skills_assessment_accounts npm run db:migrate
+    npm run test:db
+
+Last verified result: 88 passing tests, zero failures and zero skipped.
+
+## Privileged account provisioning
+
+Use npm run account:create with the following environment variables:
 
 - ACCOUNT_NAME
 - ACCOUNT_EMAIL
 - ACCOUNT_PASSWORD
 - ACCOUNT_ROLE
 
-Allowed privileged roles are admin and assessor.
+Never commit passwords or SMTP credentials.
 
-## Verification
+## Documentation
 
-- 85 automated tests passed locally, including PostgreSQL integration.
-- 16 separate live authentication checks passed.
-- Formatting and ESLint passed.
-- No dependency vulnerabilities were reported in the previous audit.
+Swagger UI: /api/docs
+OpenAPI JSON: /api/docs.json
 
-## Outstanding requirements and limitations
+## Outstanding release requirements
 
-- Original F08 requirements require stakeholder confirmation.
-- GitHub Actions execution requires remote verification.
-- Refresh tokens, password recovery and email verification are not implemented.
-- Account administration APIs are not implemented.
-- Rate limiting uses single-instance memory storage.
-- Production reverse proxy configuration requires validation.
-- OpenAPI response schemas require further enrichment.
-- Module 2 must integrate authentication and authorization.
-- Local development databases must be reconciled after branch integration.
-- Production deployment and HTTPS verification remain pending.
+- Confirm implementation against the original F08 specification.
+- Address account pre-registration and verification binding risks.
+- Validate SMTP and OTP configuration for production.
+- Agree secure frontend refresh token storage.
+- Verify concurrent refresh and additional password recovery edge cases.
+- Implement persistent account-level throttling where required.
+- Configure trusted reverse proxies and HTTPS.
+- Establish expired-session and token-history cleanup.
+- Integrate administrative audit events in the audit module.
+- Expand OpenAPI response schemas.
+- Complete production deployment and peer review.
+
+Gmail SMTP is a temporary development and pilot email provider.

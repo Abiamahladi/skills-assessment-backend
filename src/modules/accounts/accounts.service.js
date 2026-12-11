@@ -1,9 +1,10 @@
 const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
+const sessionService = require('./session.service');
 const crypto = require('node:crypto');
 
 const repository = require('./accounts.repository');
-const auth = require('../../config/auth');
+const db = require('../../config/database');
+const verification = require('./verification.service');
 const AppError = require('../../utils/AppError');
 
 const dummyHash = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 12);
@@ -12,13 +13,33 @@ async function register(data) {
   const passwordHash = await bcrypt.hash(data.password, 12);
 
   try {
-    return await repository.createUser({
-      full_name: data.full_name,
-      email: data.email,
-      password_hash: passwordHash,
-      role: 'candidate',
-      is_active: true,
+    const result = await db.transaction(async (trx) => {
+      const user = await repository.createUser(
+        {
+          full_name: data.full_name,
+          email: data.email,
+          password_hash: passwordHash,
+          role: 'candidate',
+          is_active: true,
+        },
+        trx
+      );
+
+      const code = await verification.issueCode(trx, user);
+
+      return { user, code };
     });
+
+    const emailSent = await verification.deliverCode(
+      result.user.email,
+      result.code
+    );
+
+    return {
+      ...result.user,
+      verification_required: true,
+      verification_email_sent: emailSent,
+    };
   } catch (error) {
     if (error.code === '23505') {
       throw new AppError(
@@ -45,25 +66,27 @@ async function login(data) {
     throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
   }
 
-  const updated = await repository.updateLastLogin(user.id);
+  if (!user.email_verified_at) {
+    throw new AppError(
+      'Verify your email before logging in',
+      403,
+      'EMAIL_NOT_VERIFIED'
+    );
+  }
+
+  const updated = await repository.updateLastLogin(user.id, user.token_version);
 
   if (!updated) {
     throw new AppError('Invalid email or password', 401, 'INVALID_CREDENTIALS');
   }
 
-  const accessToken = jwt.sign({}, auth.secret, {
-    subject: user.id,
-    algorithm: auth.algorithm,
-    expiresIn: auth.expiresIn,
-    issuer: auth.issuer,
-    audience: auth.audience,
-    jwtid: crypto.randomUUID(),
-  });
+  const tokens = await sessionService.createSession(
+    user.id,
+    user.token_version
+  );
 
   return {
-    access_token: accessToken,
-    token_type: 'Bearer',
-    expires_in: auth.expiresIn,
+    ...tokens,
     user: await repository.findById(user.id),
   };
 }

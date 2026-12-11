@@ -10,6 +10,7 @@ const result = spawnSync(
       ...process.env,
       NODE_ENV: 'test',
       JWT_SECRET: randomBytes(64).toString('hex'),
+      OTP_SECRET: randomBytes(64).toString('hex'),
       JWT_EXPIRES_IN: '15m',
     },
   }
