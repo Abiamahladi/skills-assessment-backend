@@ -28,4 +28,13 @@ router.use('/results', require('../modules/scoring/results.routes'));
 
 router.use('/reports', require('../modules/reports/reports.routes'));
 
+router.use('/sharing', require('../modules/sharing/sharing.routes'));
+
+router.use('/employer', require('../modules/sharing/employer.routes'));
+
+router.use(
+  '/verification',
+  require('../modules/verification/verification.routes')
+);
+
 module.exports = router;

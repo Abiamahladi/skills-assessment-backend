@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 test(
-  'Report issuance, PDF generation and download security',
+  'Report issuance, PDF generation, sharing and verification security',
   { skip: process.env.RUN_DB_TESTS !== 'true' },
   async () => {
     assert.equal(process.env.NODE_ENV, 'test');
@@ -346,6 +346,217 @@ test(
 
       console.log('PASS: Secure report download authorization');
       console.log('PASS: PDF availability correctly reported');
+
+      const sharingApi = '/api/v1/sharing';
+
+      const createShare = (name, data = {}) =>
+        request(app)
+          .post(sharingApi)
+          .set('Authorization', auth(name))
+          .send({
+            report_id: report.id,
+            ...data,
+          });
+
+      await createShare('admin').expect(403);
+      await createShare('assessor').expect(403);
+      await createShare('outsider').expect(404);
+
+      await createShare('candidate', {
+        expires_in_days: 31,
+      }).expect(400);
+
+      const created = await createShare('candidate', {
+        recipient_label: 'Employer HR',
+        expires_in_days: 7,
+      }).expect(201);
+
+      const share = created.body.data;
+      const token = share.share_token;
+
+      assert.match(token, /^[A-Za-z0-9_-]{43}$/);
+      assert.equal(share.status, 'active');
+      assert.equal(share.token_hash, undefined);
+
+      const stored = await db('report_shares').where({ id: share.id }).first();
+
+      assert.notEqual(stored.token_hash, token);
+
+      assert.equal(
+        stored.token_hash,
+        crypto.createHash('sha256').update(token).digest('hex')
+      );
+
+      console.log('PASS: Sharing ownership and hashed token storage');
+
+      const shares = await request(app)
+        .get(sharingApi)
+        .set('Authorization', auth('candidate'))
+        .expect(200);
+
+      assert.equal(shares.body.data.length, 1);
+      assert.equal(shares.body.data[0].share_token, undefined);
+      assert.equal(shares.body.data[0].token_hash, undefined);
+
+      const outsiderShares = await request(app)
+        .get(sharingApi)
+        .set('Authorization', auth('outsider'))
+        .expect(200);
+
+      assert.equal(outsiderShares.body.data.length, 0);
+
+      console.log('PASS: Sharing credentials excluded from listings');
+
+      const employerApi = '/api/v1/employer';
+
+      await request(app)
+        .get(employerApi + '/report')
+        .expect(401);
+
+      await request(app)
+        .get(employerApi + '/report')
+        .set('X-Share-Token', 'invalid')
+        .expect(401);
+
+      await request(app)
+        .get(employerApi + '/report')
+        .set('X-Share-Token', crypto.randomBytes(32).toString('base64url'))
+        .expect(404);
+
+      const employerReport = await request(app)
+        .get(employerApi + '/report')
+        .set('X-Share-Token', token)
+        .expect(200);
+
+      assert.equal(employerReport.body.data.result.final_score, 86);
+
+      assert.equal(employerReport.body.data.reference, report.reference);
+
+      assert.equal(employerReport.headers['cache-control'], 'no-store');
+
+      assert.equal(employerReport.body.data.candidate.id, undefined);
+
+      const employerDownload = await request(app)
+        .get(employerApi + '/download')
+        .set('X-Share-Token', token)
+        .expect(200);
+
+      assert.equal(employerDownload.body.data.expires_in, 300);
+      assert.equal(employerDownload.body.data.sha256, metadata.sha256);
+
+      const accessed = await db('report_shares')
+        .where({ id: share.id })
+        .first();
+
+      assert.equal(accessed.access_count, 2);
+      assert.ok(accessed.last_accessed_at);
+
+      console.log('PASS: Employer access and download authorization');
+      console.log('PASS: Share access tracking');
+
+      const verification = await request(app)
+        .post('/api/v1/verification/report')
+        .send({ reference: report.reference })
+        .expect(200);
+
+      assert.equal(verification.body.data.verified, true);
+      assert.equal(verification.body.data.reference, report.reference);
+      assert.equal(verification.body.data.candidate, undefined);
+      assert.equal(verification.body.data.final_score, undefined);
+      assert.equal(verification.body.data.download_url, undefined);
+
+      await request(app)
+        .post('/api/v1/verification/report')
+        .send({
+          reference:
+            'SAP-2026-' + crypto.randomUUID().replace(/-/g, '').toUpperCase(),
+        })
+        .expect(404);
+
+      console.log('PASS: Minimal public report verification');
+
+      const revokePath = sharingApi + '/' + share.id + '/revoke';
+
+      await request(app)
+        .post(revokePath)
+        .set('Authorization', auth('outsider'))
+        .expect(404);
+
+      await db('users')
+        .where({ id: users.candidate.id })
+        .update({ is_active: false });
+
+      await request(app)
+        .get(employerApi + '/report')
+        .set('X-Share-Token', token)
+        .expect(404);
+
+      await db('users')
+        .where({ id: users.candidate.id })
+        .update({ is_active: true });
+
+      console.log('PASS: Suspended candidate sharing blocked');
+
+      const revoked = await request(app)
+        .post(revokePath)
+        .set('Authorization', auth('candidate'))
+        .expect(200);
+
+      assert.equal(revoked.body.data.status, 'revoked');
+
+      await request(app)
+        .get(employerApi + '/report')
+        .set('X-Share-Token', token)
+        .expect(404);
+
+      await request(app)
+        .get(employerApi + '/download')
+        .set('X-Share-Token', token)
+        .expect(404);
+
+      await request(app)
+        .post(revokePath)
+        .set('Authorization', auth('candidate'))
+        .expect(200);
+
+      await assert.rejects(
+        db('report_shares')
+          .where({ id: share.id })
+          .update({ revoked_at: null }),
+        { code: '23514' }
+      );
+
+      console.log('PASS: Immediate application access revocation');
+      console.log('PASS: Revoked share cannot be restored');
+
+      const expiredToken = crypto.randomBytes(32).toString('base64url');
+
+      await db('report_shares').insert({
+        report_id: report.id,
+        created_by: users.candidate.id,
+        token_hash: crypto
+          .createHash('sha256')
+          .update(expiredToken)
+          .digest('hex'),
+        created_at: new Date(Date.now() - 172800000),
+        expires_at: new Date(Date.now() - 86400000),
+      });
+
+      await request(app)
+        .get(employerApi + '/report')
+        .set('X-Share-Token', expiredToken)
+        .expect(404);
+
+      console.log('PASS: Expired sharing credential rejected');
+
+      const verificationAfterRevocation = await request(app)
+        .post('/api/v1/verification/report')
+        .send({ reference: report.reference })
+        .expect(200);
+
+      assert.equal(verificationAfterRevocation.body.data.verified, true);
+
+      console.log('PASS: Report verification survives share revocation');
     } finally {
       storage.uploadPrivateFile = originalUpload;
       storage.generateSignedUrl = originalSignedUrl;

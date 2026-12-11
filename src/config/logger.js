@@ -7,6 +7,11 @@ const logger = pino({
   redact: {
     paths: [
       'req.headers.authorization',
+      'req.headers["x-share-token"]',
+      'share_token',
+      'token_hash',
+      'download_url',
+
       'req.headers.cookie',
       'res.headers["set-cookie"]',
       'password',
