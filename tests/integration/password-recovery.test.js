@@ -55,6 +55,7 @@ test(
       const verified = await post('verify-email', {
         email,
         code: verificationCode,
+        password,
       });
 
       assert.equal(verified.status, 200);

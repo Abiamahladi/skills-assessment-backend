@@ -22,6 +22,7 @@ const loginSchema = Joi.object({
 }).required();
 
 const verifyEmailSchema = Joi.object({
+  password: password.required(),
   email: Joi.string().trim().lowercase().email().max(254).required(),
   code: Joi.string()
     .pattern(/^\d{6}$/)

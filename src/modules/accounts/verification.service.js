@@ -1,3 +1,4 @@
+const bcrypt = require('bcrypt');
 const db = require('../../config/database');
 const otp = require('../../services/otp.service');
 const emailService = require('../../services/email.service');
@@ -64,7 +65,7 @@ async function resend(email) {
   }
 }
 
-async function verify(email, code) {
+async function verify(email, code, password) {
   const result = await db.transaction(async (trx) => {
     const user = await trx('users').where({ email }).forUpdate().first();
 
@@ -86,7 +87,12 @@ async function verify(email, code) {
       return 'invalid';
     }
 
-    if (!otp.verifyCode(user.id, code, record.code_hash)) {
+    if (
+      !otp.verifyCode(user.id, code, record.code_hash) ||
+      typeof password !== 'string' ||
+      Buffer.byteLength(password, 'utf8') > 72 ||
+      !(await bcrypt.compare(password, user.password_hash))
+    ) {
       await trx('email_verifications')
         .where({ id: record.id })
         .update({

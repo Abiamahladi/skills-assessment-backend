@@ -33,6 +33,25 @@ function auditMiddleware(req, res, next) {
   };
 
   res.once('finish', () => {
+    const transactionalActions = new Set([
+      'account.status_change',
+      'task.publish',
+      'submission.finalize',
+      'assessment.finalize',
+      'assessment.moderate',
+      'report.issue',
+      'share.create',
+      'share.revoke',
+    ]);
+
+    if (
+      res.statusCode >= 200 &&
+      res.statusCode < 300 &&
+      transactionalActions.has(event.action)
+    ) {
+      return;
+    }
+
     const status = res.statusCode;
 
     const outcome =

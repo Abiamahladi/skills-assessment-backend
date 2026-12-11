@@ -34,6 +34,17 @@ const envSchema = Joi.object({
     .pattern(/^\/[a-zA-Z0-9_-]+$/)
     .default('/skills-assessment'),
 
+  OTP_SECRET: Joi.string().min(64),
+
+  SMTP_HOST: Joi.string(),
+  SMTP_PORT: Joi.number().integer().min(1).max(65535),
+  SMTP_SECURE: Joi.boolean(),
+  SMTP_USER: Joi.string(),
+  SMTP_PASSWORD: Joi.string(),
+  SMTP_FROM_EMAIL: Joi.string().email(),
+
+  TRUST_PROXY_HOPS: Joi.number().integer().min(0).max(5).default(0),
+
   CORS_ORIGINS: Joi.string().default('http://localhost:3000'),
 
   RATE_LIMIT_WINDOW_MS: Joi.number().integer().positive().default(900000),
@@ -59,9 +70,34 @@ if (
   throw new Error('ImageKit credentials are required in production');
 }
 
+if (value.NODE_ENV === 'production') {
+  const required = [
+    'OTP_SECRET',
+    'SMTP_HOST',
+    'SMTP_PORT',
+    'SMTP_SECURE',
+    'SMTP_USER',
+    'SMTP_PASSWORD',
+    'SMTP_FROM_EMAIL',
+  ];
+
+  const missing = required.filter(
+    (key) => value[key] === undefined || value[key] === ''
+  );
+
+  if (missing.length > 0) {
+    throw new Error(`Missing production configuration: ${missing.join(', ')}`);
+  }
+
+  if (value.OTP_SECRET === process.env.JWT_SECRET) {
+    throw new Error('JWT and OTP secrets must be different');
+  }
+}
+
 module.exports = Object.freeze({
   nodeEnv: value.NODE_ENV,
   port: value.PORT,
+  trustProxyHops: value.TRUST_PROXY_HOPS,
   logLevel: value.LOG_LEVEL,
 
   database: Object.freeze({

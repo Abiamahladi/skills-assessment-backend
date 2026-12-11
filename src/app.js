@@ -15,6 +15,7 @@ const errorHandler = require('./middleware/errorHandler');
 const app = express();
 
 app.disable('x-powered-by');
+app.set('trust proxy', config.trustProxyHops);
 
 // HTTP request logging
 app.use(pinoHttp({ logger }));

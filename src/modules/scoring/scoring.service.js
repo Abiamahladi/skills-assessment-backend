@@ -1,3 +1,4 @@
+const { recordAuditEvent } = require('../audit/audit.service');
 const db = require('../../config/database');
 const AppError = require('../../utils/AppError');
 const { getOwnedAssignment } = require('../assignments/assignments.service');
@@ -156,6 +157,23 @@ async function finalizeAssessment(assessorId, assignmentId) {
       completed_at: trx.fn.now(),
       updated_at: trx.fn.now(),
     });
+
+    await recordAuditEvent(
+      {
+        actor_id: assessorId,
+        actor_role: 'assessor',
+        action: 'assessment.finalize',
+        resource_type: 'assignment',
+        resource_id: assignmentId,
+        outcome: 'success',
+        metadata: {
+          previous_status: 'draft',
+          new_status: 'finalized',
+          review_type: assignment.review_type,
+        },
+      },
+      trx
+    );
 
     return finalized;
   });

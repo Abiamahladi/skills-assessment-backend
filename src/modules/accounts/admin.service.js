@@ -1,3 +1,4 @@
+const { recordAuditEvent } = require('../audit/audit.service');
 const db = require('../../config/database');
 const AppError = require('../../utils/AppError');
 
@@ -117,6 +118,22 @@ async function updateStatus(actorId, targetId, isActive) {
         revoked_at: trx.fn.now(),
         updated_at: trx.fn.now(),
       });
+
+    await recordAuditEvent(
+      {
+        actor_id: actorId,
+        actor_role: 'admin',
+        action: 'account.status_change',
+        resource_type: 'user',
+        resource_id: targetId,
+        outcome: 'success',
+        metadata: {
+          previous_status: target.is_active ? 'active' : 'inactive',
+          new_status: isActive ? 'active' : 'inactive',
+        },
+      },
+      trx
+    );
 
     return user;
   });

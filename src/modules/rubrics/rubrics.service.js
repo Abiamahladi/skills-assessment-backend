@@ -1,3 +1,4 @@
+const { recordAuditEvent } = require('../audit/audit.service');
 const db = require('../../config/database');
 const AppError = require('../../utils/AppError');
 
@@ -148,6 +149,23 @@ async function publishTask(taskId, versionId, userId) {
     await trx('tasks')
       .where({ id: taskId })
       .update({ updated_at: trx.fn.now() });
+
+    await recordAuditEvent(
+      {
+        actor_id: userId,
+        actor_role: 'admin',
+        action: 'task.publish',
+        resource_type: 'task_version',
+        resource_id: versionId,
+        outcome: 'success',
+        metadata: {
+          previous_status: 'draft',
+          new_status: 'published',
+          version_number: published.version_number,
+        },
+      },
+      trx
+    );
 
     return published;
   });

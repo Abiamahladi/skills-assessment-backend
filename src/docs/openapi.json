@@ -337,6 +337,8 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": ["email", "code", "password"],
+                "additionalProperties": false,
                 "properties": {
                   "email": {
                     "type": "string",
@@ -345,14 +347,20 @@
                   "code": {
                     "type": "string",
                     "pattern": "^[0-9]{6}$"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 12,
+                    "maxLength": 72,
+                    "writeOnly": true
                   }
-                },
-                "required": ["email", "code"],
-                "additionalProperties": false
+                }
               }
             }
           }
-        }
+        },
+        "description": "Verify email ownership using the six-digit OTP and the original registration password."
       }
     },
     "/api/v1/accounts/resend-otp": {

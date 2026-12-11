@@ -42,6 +42,7 @@ test(
       await post('verify-email', {
         email,
         code: verificationCode,
+        password,
       }).expect(200);
 
       const first = await post('login', {

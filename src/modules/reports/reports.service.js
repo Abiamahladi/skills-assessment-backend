@@ -1,3 +1,4 @@
+const { recordAuditEvent } = require('../audit/audit.service');
 const { randomUUID } = require('node:crypto');
 const db = require('../../config/database');
 const AppError = require('../../utils/AppError');
@@ -121,6 +122,19 @@ async function generateReport(adminId, submissionId) {
         issued_at: issuedAt,
       })
       .returning('*');
+
+    await recordAuditEvent(
+      {
+        actor_id: adminId,
+        actor_role: 'admin',
+        action: 'report.issue',
+        resource_type: 'report',
+        resource_id: report.id,
+        outcome: 'success',
+        metadata: { calculation_method: report.calculation_method },
+      },
+      trx
+    );
 
     return {
       id: report.id,

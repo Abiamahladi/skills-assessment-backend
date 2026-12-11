@@ -1,3 +1,4 @@
+const { recordAuditEvent } = require('../audit/audit.service');
 const db = require('../../config/database');
 const AppError = require('../../utils/AppError');
 const {
@@ -130,6 +131,23 @@ async function moderate(adminId, submissionId, data) {
       final_score: data.final_score,
       reason: data.reason,
     });
+
+    await recordAuditEvent(
+      {
+        actor_id: adminId,
+        actor_role: 'admin',
+        action: 'assessment.moderate',
+        resource_type: 'submission',
+        resource_id: submissionId,
+        outcome: 'success',
+        metadata: {
+          previous_status: 'moderation_required',
+          new_status: 'completed',
+          calculation_method: 'moderated',
+        },
+      },
+      trx
+    );
 
     return calculateResult(trx, submissionId);
   });

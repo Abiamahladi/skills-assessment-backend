@@ -1,3 +1,4 @@
+const { recordAuditEvent } = require('../audit/audit.service');
 const crypto = require('node:crypto');
 const db = require('../../config/database');
 const storage = require('../../services/storage.service');
@@ -249,6 +250,19 @@ async function finalizeSubmission(candidateId, submissionId) {
         updated_at: trx.fn.now(),
       })
       .returning('*');
+
+    await recordAuditEvent(
+      {
+        actor_id: candidateId,
+        actor_role: 'candidate',
+        action: 'submission.finalize',
+        resource_type: 'submission',
+        resource_id: submissionId,
+        outcome: 'success',
+        metadata: { previous_status: 'draft', new_status: 'submitted' },
+      },
+      trx
+    );
 
     return updated;
   });

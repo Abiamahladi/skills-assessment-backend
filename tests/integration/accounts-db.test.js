@@ -91,11 +91,35 @@ test(
 
       console.log('PASS: Unverified login blocked');
 
+      await request(app)
+        .post(`${base}/verify-email`)
+        .send({ email, code })
+        .expect(400);
+
+      await request(app)
+        .post(`${base}/verify-email`)
+        .send({
+          email,
+          code,
+          password: 'IncorrectPassword123!',
+        })
+        .expect(400);
+
+      const stillUnverified = await db('users').where({ id: userId }).first();
+
+      assert.equal(stillUnverified.email_verified_at, null);
+
+      await db('email_verifications')
+        .where({ user_id: userId })
+        .update({ attempts: 0 });
+
+      console.log('PASS: OTP alone cannot activate account');
+
       const wrongCode = code === '000000' ? '111111' : '000000';
 
       const incorrect = await request(app)
         .post(`${base}/verify-email`)
-        .send({ email, code: wrongCode });
+        .send({ email, code: wrongCode, password });
 
       assert.equal(incorrect.status, 400);
 
@@ -113,7 +137,7 @@ test(
 
       const expiredCode = await request(app)
         .post(`${base}/verify-email`)
-        .send({ email, code });
+        .send({ email, code, password });
 
       assert.equal(expiredCode.status, 400);
 
@@ -156,7 +180,7 @@ test(
 
       const exhausted = await request(app)
         .post(`${base}/verify-email`)
-        .send({ email, code: newCode });
+        .send({ email, code: newCode, password });
 
       assert.equal(exhausted.status, 400);
 
@@ -178,10 +202,10 @@ test(
       const concurrent = await Promise.all([
         request(app)
           .post(`${base}/verify-email`)
-          .send({ email, code: finalCode }),
+          .send({ email, code: finalCode, password }),
         request(app)
           .post(`${base}/verify-email`)
-          .send({ email, code: finalCode }),
+          .send({ email, code: finalCode, password }),
       ]);
 
       assert.deepEqual(
@@ -197,7 +221,7 @@ test(
 
       const reused = await request(app)
         .post(`${base}/verify-email`)
-        .send({ email, code: finalCode });
+        .send({ email, code: finalCode, password });
 
       assert.equal(reused.status, 400);
 

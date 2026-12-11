@@ -1,3 +1,4 @@
+const { recordAuditEvent } = require('../audit/audit.service');
 const { randomBytes, createHash } = require('node:crypto');
 const db = require('../../config/database');
 const AppError = require('../../utils/AppError');
@@ -71,6 +72,19 @@ async function createShare(candidateId, data) {
       })
       .returning('*');
 
+    await recordAuditEvent(
+      {
+        actor_id: candidateId,
+        actor_role: 'candidate',
+        action: 'share.create',
+        resource_type: 'report_share',
+        resource_id: share.id,
+        outcome: 'success',
+        metadata: { expires_in_days: data.expires_in_days },
+      },
+      trx
+    );
+
     return {
       ...publicShare(share),
       share_token: token,
@@ -131,6 +145,19 @@ async function revokeShare(candidateId, shareId) {
         updated_at: trx.fn.now(),
       })
       .returning('*');
+
+    await recordAuditEvent(
+      {
+        actor_id: candidateId,
+        actor_role: 'candidate',
+        action: 'share.revoke',
+        resource_type: 'report_share',
+        resource_id: shareId,
+        outcome: 'success',
+        metadata: { new_status: 'revoked' },
+      },
+      trx
+    );
 
     return publicShare(updated);
   });

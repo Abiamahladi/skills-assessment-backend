@@ -35,9 +35,9 @@ function profile(req, res) {
 }
 
 async function verifyEmail(req, res) {
-  const { email, code } = req.validated.body;
+  const { email, code, password } = req.validated.body;
 
-  await verification.verify(email, code);
+  await verification.verify(email, code, password);
 
   return successResponse(res, {
     message: 'Email verified successfully. You can now log in.',
