@@ -1,3 +1,4 @@
+const logger = require('../../config/logger');
 const bcrypt = require('bcrypt');
 const db = require('../../config/database');
 const otp = require('../../services/otp.service');
@@ -30,7 +31,17 @@ async function deliverCode(email, code) {
   try {
     await emailService.sendVerificationCode(email, code);
     return true;
-  } catch {
+  } catch (error) {
+    if (process.env.NODE_ENV !== 'test') {
+      logger.error(
+        {
+          errorCode: error.code,
+          smtpResponseCode: error.responseCode,
+          command: error.command,
+        },
+        'OTP email delivery failed'
+      );
+    }
     return false;
   }
 }
